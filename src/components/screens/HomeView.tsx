@@ -5,7 +5,7 @@ import { LAUNCHER_ASSETS, RENDERER_OPTIONS } from '../../data/launcherData';
 import { VoxelMediaImage } from '../VoxelComponents';
 
 interface HomeViewProps {
-  selectedVersion: GameVersionItem;
+  selectedVersion: GameVersionItem | null;
   settings: LauncherSettingsState;
   account: ActiveAccountState;
   isPortrait: boolean;
@@ -28,6 +28,7 @@ export function HomeView({
       ? Number((navigator as Navigator & { deviceMemory?: number }).deviceMemory)
       : null;
   const memoryDisplay = browserRamGb ? `~${browserRamGb} GB (browser)` : 'Android API only';
+  const isReadyToPlay = Boolean(selectedVersion && selectedVersion.isInstalled);
 
   return (
     <div className="screen-reveal flex flex-col gap-5 pb-6">
@@ -73,10 +74,12 @@ export function HomeView({
           >
             <div className="min-w-0">
               <p className="text-xs text-emerald-200/80">
-                Selected Sample Target · {selectedVersion.javaRequirement} · Not Installed
+                {selectedVersion
+                  ? `${selectedVersion.isInstalled ? 'Ready' : 'Incomplete'} · ${selectedVersion.javaRequirement}`
+                  : 'Upload a Version JSON, Client JAR, or ZIP in Versions'}
               </p>
               <p className="mt-1 font-display text-3xl sm:text-4xl font-bold tracking-tight text-white">
-                {selectedVersion.title}
+                {selectedVersion ? selectedVersion.title : 'No Minecraft Versions Installed'}
               </p>
               <p className="mt-1 text-xs text-[var(--text-secondary)]">
                 Renderer: {rendererLabel} · RAM: {settings.allocatedRamMb} MB
@@ -85,11 +88,20 @@ export function HomeView({
 
             <button
               type="button"
-              onClick={onPlayClick}
+              onClick={() => (isReadyToPlay ? onPlayClick() : onNavigate('versions'))}
               className="voxel-play-btn flex min-h-[54px] items-center justify-center gap-2.5 rounded-xl bg-gradient-to-b from-emerald-400 to-emerald-500 px-8 py-3 font-display text-lg font-bold tracking-wider text-[#041209] cursor-pointer whitespace-nowrap shrink-0"
             >
-              <Play className="h-5 w-5 fill-current" />
-              PLAY
+              {isReadyToPlay ? (
+                <>
+                  <Play className="h-5 w-5 fill-current" />
+                  PLAY
+                </>
+              ) : (
+                <>
+                  <Layers className="h-5 w-5" />
+                  UPLOAD VERSION
+                </>
+              )}
             </button>
           </div>
         </div>
@@ -105,9 +117,21 @@ export function HomeView({
           <StatusTile
             icon={Layers}
             label="Installation"
-            value="Not Installed"
-            detail="client.jar missing on disk"
-            accent="amber"
+            value={
+              !selectedVersion
+                ? 'None Installed'
+                : selectedVersion.isInstalled
+                  ? `Ready (${selectedVersion.id})`
+                  : `Incomplete (${selectedVersion.id})`
+            }
+            detail={
+              !selectedVersion
+                ? 'No Minecraft Versions Installed'
+                : selectedVersion.isInstalled
+                  ? 'JSON & client JAR verified'
+                  : 'Missing required version file'
+            }
+            accent={selectedVersion?.isInstalled ? 'emerald' : 'amber'}
           />
           <StatusTile
             icon={Coffee}

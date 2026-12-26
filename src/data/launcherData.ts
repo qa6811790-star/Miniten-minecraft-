@@ -20,7 +20,10 @@ export interface GameVersionItem {
   estimatedSizeMb: number;
   summary: string;
   isInstalled: boolean;
-  isSampleOnly: true;
+  isSampleOnly?: boolean;
+  importStatus?: 'ready' | 'incomplete';
+  hasJson?: boolean;
+  hasJar?: boolean;
 }
 
 export interface ModCatalogItem {
@@ -59,74 +62,7 @@ export const LAUNCHER_ASSETS = {
   modBackdrop: '/src/assets/images/miniten_mod_backdrop_1798263591936.jpg',
 };
 
-export const SAMPLE_VERSIONS: GameVersionItem[] = [
-  {
-    id: '1.21.4',
-    title: 'Release 1.21.4',
-    channel: 'release',
-    releaseDate: 'Dec 2024',
-    javaRequirement: 'Java 21',
-    estimatedSizeMb: 420,
-    summary: 'Sample release entry awaiting official Mojang version_manifest_v2.json sync.',
-    isInstalled: false,
-    isSampleOnly: true,
-  },
-  {
-    id: '1.21.1',
-    title: 'Release 1.21.1',
-    channel: 'release',
-    releaseDate: 'Aug 2024',
-    javaRequirement: 'Java 21',
-    estimatedSizeMb: 412,
-    summary: 'Common modding baseline for Fabric and NeoForge ecosystems (sample entry).',
-    isInstalled: false,
-    isSampleOnly: true,
-  },
-  {
-    id: '1.20.4',
-    title: 'Release 1.20.4',
-    channel: 'release',
-    releaseDate: 'Dec 2023',
-    javaRequirement: 'Java 17',
-    estimatedSizeMb: 385,
-    summary: 'Widely supported Java 17 target for mobile renderers (sample entry).',
-    isInstalled: false,
-    isSampleOnly: true,
-  },
-  {
-    id: '1.19.4',
-    title: 'Release 1.19.4',
-    channel: 'release',
-    releaseDate: 'Mar 2023',
-    javaRequirement: 'Java 17',
-    estimatedSizeMb: 350,
-    summary: 'Legacy release entry prepared for multi-runtime switching.',
-    isInstalled: false,
-    isSampleOnly: true,
-  },
-  {
-    id: '25w06a',
-    title: 'Snapshot 25w06a',
-    channel: 'snapshot',
-    releaseDate: 'Feb 2025',
-    javaRequirement: 'Java 21',
-    estimatedSizeMb: 435,
-    summary: 'Sample snapshot entry for upcoming manifest channel filtering.',
-    isInstalled: false,
-    isSampleOnly: true,
-  },
-  {
-    id: '24w44a',
-    title: 'Snapshot 24w44a',
-    channel: 'snapshot',
-    releaseDate: 'Oct 2024',
-    javaRequirement: 'Java 21',
-    estimatedSizeMb: 428,
-    summary: 'Experimental preview entry showing snapshot metadata layout.',
-    isInstalled: false,
-    isSampleOnly: true,
-  },
-];
+export const SAMPLE_VERSIONS: GameVersionItem[] = [];
 
 export const MOD_CATEGORIES: { id: ModCategory; label: string; summary: string }[] = [
   { id: 'forge', label: 'Forge', summary: 'Classic mod loader profiles and installer hooks.' },

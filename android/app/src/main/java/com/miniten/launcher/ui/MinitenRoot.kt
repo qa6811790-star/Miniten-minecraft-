@@ -41,11 +41,12 @@ import com.miniten.launcher.core.SampleDataProvider
 import com.miniten.launcher.installer.InstallProgressSnapshot
 import com.miniten.launcher.installer.MinecraftInstallerEngine
 import com.miniten.launcher.installer.StorageManager
+import com.miniten.launcher.installer.VersionImportManager
+import com.miniten.launcher.models.GameVersion
 import com.miniten.launcher.navigation.MinitenDestination
 import com.miniten.launcher.navigation.MinitenNavHost
 import com.miniten.launcher.settings.SettingsRepository
 import com.miniten.launcher.theme.MinitenColors
-import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -79,15 +80,13 @@ fun MinitenRoot() {
 
     var refreshTick by remember { mutableIntStateOf(0) }
     val versions = remember(refreshTick) {
-        val sharedRoot = StorageManager.sharedRoot(context)
-        SampleDataProvider.sampleVersions.map { v ->
-            val jar = File(sharedRoot, "versions/${v.id}/${v.id}.jar")
-            val json = File(sharedRoot, "versions/${v.id}/${v.id}.json")
-            v.copy(isInstalled = jar.exists() && jar.length() > 0L && json.exists() && json.length() > 0L)
-        }
+        VersionImportManager.listImportedVersions(context)
     }
     val mods = remember { SampleDataProvider.sampleMods }
-    var selectedVersion by remember { mutableStateOf(versions.first()) }
+    var selectedVersionId by remember { mutableStateOf<String?>(null) }
+    val selectedVersion: GameVersion? = remember(versions, selectedVersionId) {
+        versions.firstOrNull { it.id == selectedVersionId } ?: versions.firstOrNull()
+    }
     var activeInstall by remember { mutableStateOf<InstallProgressSnapshot?>(null) }
     var isInstallPaused by remember { mutableStateOf(false) }
     var installStatusMessage by remember { mutableStateOf<String?>(null) }
@@ -136,6 +135,31 @@ fun MinitenRoot() {
             }.onFailure { err ->
                 installStatusMessage = "LWJGL3 import rejected: ${err.message}"
                 dialogNotice = "LWJGL3 Import Rejected" to (err.message ?: "Incompatible JAR.")
+            }
+        }
+    }
+
+    val versionPackagePicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        installStatusMessage = "Inspecting and importing Minecraft version file..."
+        scope.launch {
+            val result = withContext(Dispatchers.IO) {
+                VersionImportManager.importFromSaf(
+                    context = context,
+                    uri = uri,
+                    fallbackVersionId = selectedVersion?.id
+                )
+            }
+            result.onSuccess { imported ->
+                selectedVersionId = imported.versionId
+                installStatusMessage = imported.message
+                refreshTick++
+                dialogNotice = "Version ${imported.versionId} (${imported.status.name})" to imported.message
+            }.onFailure { err ->
+                installStatusMessage = "Version import failed: ${err.message}"
+                dialogNotice = "Import Rejected" to (err.message ?: "Invalid Minecraft version file.")
             }
         }
     }
@@ -190,7 +214,33 @@ fun MinitenRoot() {
                     activeInstall = activeInstall,
                     isInstallPaused = isInstallPaused,
                     installStatusMessage = installStatusMessage,
-                    onSelectVersion = { selectedVersion = it },
+                    onSelectVersion = { selectedVersionId = it.id },
+                    onUploadVersionClick = {
+                        versionPackagePicker.launch(
+                            arrayOf(
+                                "application/json",
+                                "application/java-archive",
+                                "application/zip",
+                                "application/x-zip-compressed",
+                                "application/octet-stream",
+                                "*/*"
+                            )
+                        )
+                    },
+                    onDeleteVersion = { target ->
+                        scope.launch {
+                            val delResult = withContext(Dispatchers.IO) {
+                                VersionImportManager.deleteVersion(context, target.id)
+                            }
+                            delResult.onSuccess {
+                                if (selectedVersionId == target.id) selectedVersionId = null
+                                refreshTick++
+                                installStatusMessage = "Deleted Minecraft version ${target.id}."
+                            }.onFailure { err ->
+                                dialogNotice = "Delete Failed" to (err.message ?: "Could not remove ${target.id}.")
+                            }
+                        }
+                    },
                     onUpdateSettings = settingsRepository::update,
                     onCreateLocalProfile = profileManager::createProfile,
                     onSelectLocalProfile = profileManager::selectLocalProfile,
@@ -209,6 +259,7 @@ fun MinitenRoot() {
                             activeInstall = null
                             isInstallPaused = false
                             result.onSuccess { record ->
+                                selectedVersionId = record.versionId
                                 refreshTick++
                                 installStatusMessage = "Installed & SHA-1 verified Minecraft ${record.versionId}."
                                 dialogNotice = "Minecraft ${record.versionId} Ready" to
@@ -241,8 +292,14 @@ fun MinitenRoot() {
                         lwjglJarPicker.launch(arrayOf("application/java-archive", "application/octet-stream", "*/*"))
                     },
                     onPlayClick = {
+                        val target = selectedVersion
+                        if (target == null || !target.isInstalled) {
+                            dialogNotice = "No Complete Version Installed" to
+                                "Upload a complete Minecraft Version JSON and Client JAR (or ZIP package) in Versions before launching."
+                            return@MinitenNavHost
+                        }
                         val launchConfig = LaunchConfigurationFactory.build(
-                            version = selectedVersion,
+                            version = target,
                             settings = settings,
                             deviceInfo = deviceInfo,
                             gameDir = StorageManager.sharedRoot(context),

@@ -18,7 +18,6 @@ import type {
 import {
   DEFAULT_SETTINGS,
   SAMPLE_MODS,
-  SAMPLE_VERSIONS,
 } from './data/launcherData';
 import type { LocalPlayerProfile } from './data/localProfiles';
 import {
@@ -49,15 +48,44 @@ const NAV_ITEMS: { id: NavTab; label: string; icon: typeof Home }[] = [
   { id: 'account', label: 'Account', icon: UserCircle2 },
 ];
 
+const IMPORTED_VERSIONS_KEY = 'miniten_imported_versions_v1';
+
+function loadImportedVersions(): GameVersionItem[] {
+  try {
+    const raw = localStorage.getItem(IMPORTED_VERSIONS_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? (parsed as GameVersionItem[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+function isZipMagic(bytes: Uint8Array): boolean {
+  return bytes.length >= 4 && bytes[0] === 0x50 && bytes[1] === 0x4b && (bytes[2] === 0x03 || bytes[2] === 0x05);
+}
+
 export default function App() {
   const [view, setView] = React.useState<AppView>('launcher');
   const [orientation, setOrientation] = React.useState<OrientationMode>('landscape');
   const [tabHistory, setTabHistory] = React.useState<NavTab[]>(['home']);
   const activeTab = tabHistory[tabHistory.length - 1];
 
-  const [selectedVersion, setSelectedVersion] = React.useState<GameVersionItem>(
-    SAMPLE_VERSIONS[0]
+  const [versions, setVersions] = React.useState<GameVersionItem[]>(() => loadImportedVersions());
+  const [selectedVersionId, setSelectedVersionId] = React.useState<string | null>(null);
+  const selectedVersion = React.useMemo(
+    () => versions.find((v) => v.id === selectedVersionId) ?? versions[0] ?? null,
+    [versions, selectedVersionId]
   );
+
+  React.useEffect(() => {
+    try {
+      localStorage.setItem(IMPORTED_VERSIONS_KEY, JSON.stringify(versions));
+    } catch {
+      // ignore storage quota errors
+    }
+  }, [versions]);
+
   const [settings, setSettings] = React.useState<LauncherSettingsState>(DEFAULT_SETTINGS);
   const [localProfiles, setLocalProfiles] = React.useState<LocalPlayerProfile[]>(() =>
     loadLocalProfiles()
@@ -159,7 +187,153 @@ export default function App() {
     }
   };
 
+  const handleUploadVersionFile = async (
+    file: File
+  ): Promise<{ ok: boolean; message: string }> => {
+    const lower = file.name.toLowerCase();
+    const safeIdPattern = /^[a-zA-Z0-9._+-]{1,64}$/;
+
+    if (lower.endsWith('.json')) {
+      try {
+        const text = await file.text();
+        const obj = JSON.parse(text) as {
+          id?: unknown;
+          type?: unknown;
+          releaseTime?: unknown;
+          mainClass?: unknown;
+          downloads?: { client?: { size?: number } };
+          libraries?: unknown;
+          inheritsFrom?: unknown;
+          javaVersion?: { majorVersion?: number };
+        };
+        const id = typeof obj.id === 'string' ? obj.id.trim() : '';
+        const hasShape = Boolean(obj.mainClass || obj.downloads || obj.libraries || obj.inheritsFrom);
+        if (!id || !safeIdPattern.test(id) || !hasShape) {
+          return {
+            ok: false,
+            message: 'Invalid Minecraft version JSON metadata (missing required "id" or version structure).',
+          };
+        }
+        const channel = obj.type === 'snapshot' ? 'snapshot' : 'release';
+        const javaReq = obj.javaVersion?.majorVersion ? `Java ${obj.javaVersion.majorVersion}` : 'Unknown Java';
+        const releaseDate = typeof obj.releaseTime === 'string' ? obj.releaseTime.slice(0, 10) : 'Local import';
+        const existing = versions.find((v) => v.id === id);
+        const hasJar = Boolean(existing?.hasJar);
+        const isReady = hasJar;
+        const sizeMb = Math.max(
+          1,
+          Math.round(((obj.downloads?.client?.size ?? 0) + file.size) / (1024 * 1024))
+        );
+
+        const nextEntry: GameVersionItem = {
+          id,
+          title: `${channel === 'snapshot' ? 'Snapshot' : 'Version'} ${id}`,
+          channel,
+          releaseDate,
+          javaRequirement: javaReq,
+          estimatedSizeMb: existing ? Math.max(existing.estimatedSizeMb, sizeMb) : sizeMb,
+          summary: isReady
+            ? 'Imported version JSON and matching client JAR.'
+            : `Incomplete · Missing client JAR (${id}.jar).`,
+          isInstalled: isReady,
+          isSampleOnly: false,
+          importStatus: isReady ? 'ready' : 'incomplete',
+          hasJson: true,
+          hasJar,
+        };
+
+        setVersions((prev) => [nextEntry, ...prev.filter((v) => v.id !== id)]);
+        setSelectedVersionId(id);
+        return {
+          ok: true,
+          message: existing?.hasJson
+            ? `Updated existing version JSON for ${id}.`
+            : isReady
+              ? `Imported ${id}.json. Version ${id} is now Ready.`
+              : `Imported ${id}.json as Incomplete. Upload matching ${id}.jar to complete.`,
+        };
+      } catch {
+        return { ok: false, message: `Could not parse "${file.name}" as valid JSON.` };
+      }
+    }
+
+    if (lower.endsWith('.jar') || lower.endsWith('.zip')) {
+      const header = new Uint8Array(await file.slice(0, 4).arrayBuffer());
+      if (!isZipMagic(header)) {
+        return { ok: false, message: `Rejected "${file.name}": not a valid ZIP/JAR archive.` };
+      }
+      if (lower.includes('server') && lower.endsWith('.jar')) {
+        return {
+          ok: false,
+          message: `Rejected "${file.name}": dedicated server JARs cannot be used as the Minecraft client.`,
+        };
+      }
+
+      const stem = file.name.replace(/\.(jar|zip)$/i, '').trim();
+      const targetId =
+        lower.endsWith('.jar') && selectedVersion && !selectedVersion.hasJar
+          ? selectedVersion.id
+          : safeIdPattern.test(stem)
+            ? stem
+            : `import-${Date.now().toString(36)}`;
+      const existing = versions.find((v) => v.id === targetId);
+      const isZip = lower.endsWith('.zip');
+      const hasJson = isZip ? true : Boolean(existing?.hasJson);
+      const isReady = hasJson;
+      const sizeMb = Math.max(1, Math.round(file.size / (1024 * 1024)));
+
+      const nextEntry: GameVersionItem = {
+        id: targetId,
+        title: existing?.title ?? `Version ${targetId}`,
+        channel: existing?.channel ?? 'release',
+        releaseDate: existing?.releaseDate ?? 'Local import',
+        javaRequirement: existing?.javaRequirement ?? 'Unknown Java',
+        estimatedSizeMb: Math.max(existing?.estimatedSizeMb ?? 0, sizeMb),
+        summary: isReady
+          ? isZip
+            ? 'Imported from ZIP package (browser preview tracks metadata only; Android verifies and extracts archives).'
+            : 'Imported version JSON and client JAR (Android performs full SHA-1 & Main.class checks).'
+          : `Incomplete · Missing version JSON (${targetId}.json).`,
+        isInstalled: isReady,
+        isSampleOnly: false,
+        importStatus: isReady ? 'ready' : 'incomplete',
+        hasJson,
+        hasJar: true,
+      };
+
+      setVersions((prev) => [nextEntry, ...prev.filter((v) => v.id !== targetId)]);
+      setSelectedVersionId(targetId);
+      return {
+        ok: true,
+        message: isReady
+          ? `Imported ${file.name} for ${targetId}. Version is marked Ready.`
+          : `Imported ${file.name} as Incomplete. Upload matching ${targetId}.json to complete.`,
+      };
+    }
+
+    return {
+      ok: false,
+      message: `Unsupported file "${file.name}". Upload a Minecraft .json, .jar, or .zip package.`,
+    };
+  };
+
+  const handleDeleteVersion = (id: string) => {
+    setVersions((prev) => prev.filter((v) => v.id !== id));
+    if (selectedVersionId === id) {
+      setSelectedVersionId(null);
+    }
+  };
+
   const handlePlayClick = () => {
+    if (!selectedVersion || !selectedVersion.isInstalled) {
+      setNotice({
+        title: 'No Complete Version Installed',
+        message:
+          'Upload a complete Minecraft Version JSON and Client JAR (or ZIP package) in Versions before launching.',
+      });
+      return;
+    }
+
     const accountLine =
       activeAccount.type === 'LOCAL'
         ? `• Player Profile (LOCAL): Ready — ${activeAccount.displayName} (offline single-player only; online servers require Microsoft OAuth)`
@@ -176,7 +350,7 @@ export default function App() {
         '• Java Runtime: No ARM64 OpenJDK (libjli.so / libjvm.so) installed\n' +
         '• LWJGL3 Bridge: Missing jre_lwjgl3glfw JARs (desktop natives rejected)\n' +
         `• Renderer (${settings.renderer.toUpperCase()}): Native translation .so not bundled\n` +
-        `• Game Files (${selectedVersion.id}): client.jar not downloaded\n` +
+        `• Game Files (${selectedVersion.id}): Verified metadata recorded (actual execution runs on Android)\n` +
         accountLine,
       meta: `Target: ${selectedVersion.id} · Mode: ${activeAccount.type} · RAM: ${settings.allocatedRamMb} MB`,
     });
@@ -380,16 +554,12 @@ export default function App() {
                 )}
                 {activeTab === 'versions' && (
                   <VersionsView
-                    versions={SAMPLE_VERSIONS}
+                    versions={versions}
                     selectedVersion={selectedVersion}
                     isPortrait={isPortrait}
-                    onSelectVersion={setSelectedVersion}
-                    onRequestInstallInfo={(v) =>
-                      handlePlannedAction(
-                        'Install Queued (Planned Feature)',
-                        `Downloading ${v.id} (${v.javaRequirement}) will connect to the official Minecraft version manifest and SHA-1 asset verifier in Phase 4 on Android.`
-                      )
-                    }
+                    onSelectVersion={(v) => setSelectedVersionId(v.id)}
+                    onUploadFile={handleUploadVersionFile}
+                    onDeleteVersion={handleDeleteVersion}
                   />
                 )}
                 {activeTab === 'mods' && (

@@ -6,56 +6,11 @@ import com.miniten.launcher.models.ModEntry
 import com.miniten.launcher.models.VersionChannel
 
 /**
- * Clearly marked sample catalog used strictly in Phase 1 UI preview.
- * None of these entries represent downloaded or installed files.
+ * No Minecraft versions are preloaded. Versions are populated strictly from
+ * user-uploaded packages via VersionImportManager.
  */
 object SampleDataProvider {
-    val sampleVersions: List<GameVersion> = listOf(
-        GameVersion(
-            id = "1.21.4",
-            title = "Release 1.21.4",
-            channel = VersionChannel.RELEASE,
-            releaseDate = "Dec 2024",
-            javaRequirement = "Java 21",
-            estimatedSizeMb = 420,
-            summary = "Sample catalog entry awaiting official manifest sync.",
-            isSampleOnly = true,
-            isInstalled = false
-        ),
-        GameVersion(
-            id = "1.20.4",
-            title = "Release 1.20.4",
-            channel = VersionChannel.RELEASE,
-            releaseDate = "Dec 2023",
-            javaRequirement = "Java 17",
-            estimatedSizeMb = 385,
-            summary = "Popular release target for Fabric and Forge modpacks (sample entry).",
-            isSampleOnly = true,
-            isInstalled = false
-        ),
-        GameVersion(
-            id = "1.19.4",
-            title = "Release 1.19.4",
-            channel = VersionChannel.RELEASE,
-            releaseDate = "Mar 2023",
-            javaRequirement = "Java 17",
-            estimatedSizeMb = 350,
-            summary = "Legacy mod compatibility target (sample entry).",
-            isSampleOnly = true,
-            isInstalled = false
-        ),
-        GameVersion(
-            id = "25w06a",
-            title = "Snapshot 25w06a",
-            channel = VersionChannel.SNAPSHOT,
-            releaseDate = "Feb 2025",
-            javaRequirement = "Java 21",
-            estimatedSizeMb = 435,
-            summary = "Preview snapshot entry for Phase 2 manifest testing.",
-            isSampleOnly = true,
-            isInstalled = false
-        )
-    )
+    val sampleVersions: List<GameVersion> = emptyList()
 
     val sampleMods: List<ModEntry> = listOf(
         ModEntry(

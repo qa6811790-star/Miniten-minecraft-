@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.LinearProgressIndicator
@@ -36,11 +37,13 @@ import com.miniten.launcher.theme.MinitenColors
 @Composable
 fun VersionManagerScreen(
     versions: List<GameVersion>,
-    selectedVersion: GameVersion,
+    selectedVersion: GameVersion?,
     activeInstall: InstallProgressSnapshot? = null,
     isInstallPaused: Boolean = false,
     installStatusMessage: String? = null,
     onSelectVersion: (GameVersion) -> Unit,
+    onUploadVersionClick: () -> Unit = {},
+    onDeleteVersion: (GameVersion) -> Unit = {},
     onInstallVersion: (GameVersion) -> Unit = {},
     onTogglePauseInstall: () -> Unit = {},
     onCancelInstall: () -> Unit = {},
@@ -48,12 +51,14 @@ fun VersionManagerScreen(
     onImportLwjglBridgeClick: () -> Unit = {},
     onPlannedAction: (String, String) -> Unit
 ) {
-    var activeChannel by remember { mutableStateOf(VersionChannel.RELEASE) }
+    var activeChannel by remember { mutableStateOf<VersionChannel?>(null) }
     var searchQuery by remember { mutableStateOf("") }
+    var pendingDelete by remember { mutableStateOf<GameVersion?>(null) }
 
     val filtered = remember(versions, activeChannel, searchQuery) {
         versions.filter { item ->
             val channelMatch = when (activeChannel) {
+                null -> true
                 VersionChannel.INSTALLED -> item.isInstalled
                 else -> item.channel == activeChannel
             }
@@ -72,7 +77,7 @@ fun VersionManagerScreen(
     ) {
         Text(text = "Version Manager", style = MaterialTheme.typography.headlineMedium)
         Text(
-            text = "Downloads official Mojang manifests, client.jar, libraries & assets with SHA-1 verification.",
+            text = "Upload Minecraft Version JSON, Client JAR, or complete ZIP packages.",
             style = MaterialTheme.typography.labelSmall,
             color = MinitenColors.EmeraldBright
         )
@@ -86,6 +91,11 @@ fun VersionManagerScreen(
         )
 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(
+                selected = activeChannel == null,
+                onClick = { activeChannel = null },
+                label = { Text("All") }
+            )
             VersionChannel.entries.forEach { channel ->
                 FilterChip(
                     selected = activeChannel == channel,
@@ -95,7 +105,7 @@ fun VersionManagerScreen(
             }
         }
 
-        // Real Download Queue & Progress
+        // Upload-Only Version Import Panel
         VoxelPanel(modifier = Modifier.fillMaxWidth()) {
             if (activeInstall != null) {
                 Text(
@@ -122,23 +132,18 @@ fun VersionManagerScreen(
                     }
                 }
             } else {
-                Text("Automatic Official Mojang Downloader", style = MaterialTheme.typography.titleMedium)
+                Text("Upload Minecraft Version", style = MaterialTheme.typography.titleMedium)
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
                     text = installStatusMessage
-                        ?: "Fetches version_manifest_v2.json, 1.21.4.json, client.jar, libraries, and assets directly inside the app (no manual JAR/JSON upload needed).",
+                        ?: "Select a Minecraft Version JSON (.json), Client JAR (.jar), or complete version package (.zip). Files are verified from metadata and saved locally.",
                     style = MaterialTheme.typography.labelSmall,
                     color = MinitenColors.TextSecondary
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(
-                        onClick = {
-                            val mc1214 = versions.firstOrNull { it.id == "1.21.4" } ?: selectedVersion
-                            onInstallVersion(mc1214)
-                        }
-                    ) {
-                        Text("Download 1.21.4")
+                    Button(onClick = onUploadVersionClick) {
+                        Text("Upload Version")
                     }
                     OutlinedButton(onClick = onImportJavaRuntimeClick) {
                         Text("Java 21 ZIP")
@@ -154,12 +159,39 @@ fun VersionManagerScreen(
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            if (filtered.isEmpty()) {
+            if (versions.isEmpty()) {
+                item {
+                    VoxelPanel(modifier = Modifier.fillMaxWidth()) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 12.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text(
+                                text = "No Minecraft Versions Installed",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MinitenColors.TextPrimary
+                            )
+                            Text(
+                                text = "Upload a Version JSON, Client JAR, or complete version ZIP package to add a version.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MinitenColors.TextSecondary
+                            )
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Button(onClick = onUploadVersionClick) {
+                                Text("Upload Version")
+                            }
+                        }
+                    }
+                }
+            } else if (filtered.isEmpty()) {
                 item {
                     VoxelPanel(modifier = Modifier.fillMaxWidth()) {
                         Text(
                             text = if (activeChannel == VersionChannel.INSTALLED) {
-                                "No installed versions yet. Tap Install on a release (e.g. 1.21.4) to download from Mojang."
+                                "No complete versions installed yet. Incomplete imports require both a valid version JSON and client JAR."
                             } else {
                                 "No versions match \"$searchQuery\"."
                             },
@@ -169,7 +201,7 @@ fun VersionManagerScreen(
                 }
             } else {
                 items(filtered, key = { it.id }) { version ->
-                    val isSelected = version.id == selectedVersion.id
+                    val isSelected = version.id == selectedVersion?.id
                     VoxelPanel(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -187,25 +219,64 @@ fun VersionManagerScreen(
                                     color = if (isSelected) MinitenColors.EmeraldBright else MinitenColors.TextPrimary
                                 )
                                 Text(
-                                    text = "${version.releaseDate} · ${version.javaRequirement} · ~${version.estimatedSizeMb} MB",
-                                    style = MaterialTheme.typography.labelSmall
+                                    text = "${version.releaseDate} · ${version.javaRequirement} · ~${version.estimatedSizeMb} MB · ${if (version.isInstalled) "Ready" else "Incomplete"}",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = if (version.isInstalled) MinitenColors.EmeraldBright else MinitenColors.AmberWarning
                                 )
                                 Spacer(modifier = Modifier.height(4.dp))
                                 Text(text = version.summary, style = MaterialTheme.typography.bodyMedium)
                             }
-                            TextButton(
-                                enabled = activeInstall == null,
-                                onClick = { onInstallVersion(version) }
-                            ) {
-                                Text(
-                                    text = if (version.isInstalled) "Repair" else "Install",
-                                    color = MinitenColors.EmeraldBright
-                                )
+                            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                if (!version.isInstalled) {
+                                    TextButton(
+                                        enabled = activeInstall == null,
+                                        onClick = { onUploadVersionClick() }
+                                    ) {
+                                        Text(
+                                            text = "Complete",
+                                            color = MinitenColors.EmeraldBright
+                                        )
+                                    }
+                                }
+                                TextButton(
+                                    enabled = activeInstall == null,
+                                    onClick = { pendingDelete = version }
+                                ) {
+                                    Text(
+                                        text = "Delete",
+                                        color = MinitenColors.CoralDanger
+                                    )
+                                }
                             }
                         }
                     }
                 }
             }
         }
+    }
+
+    pendingDelete?.let { target ->
+        AlertDialog(
+            onDismissRequest = { pendingDelete = null },
+            title = { Text("Delete Version ${target.id}?") },
+            text = {
+                Text("This permanently removes the imported files for ${target.id} from local storage.")
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        pendingDelete = null
+                        onDeleteVersion(target)
+                    }
+                ) {
+                    Text("Delete Version")
+                }
+            },
+            dismissButton = {
+                OutlinedButton(onClick = { pendingDelete = null }) {
+                    Text("Cancel")
+                }
+            }
+        )
     }
 }

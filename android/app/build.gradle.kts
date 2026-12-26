@@ -1,3 +1,5 @@
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -7,6 +9,8 @@ plugins {
 android {
     namespace = "com.miniten.launcher"
     compileSdk = 35
+    buildToolsVersion = "35.0.0"
+    ndkVersion = "26.3.11579264"
 
     defaultConfig {
         applicationId = "com.miniten.launcher"
@@ -56,19 +60,27 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-    kotlinOptions {
-        jvmTarget = "17"
-    }
-
     buildFeatures {
         compose = true
         buildConfig = true
     }
 
     packaging {
+        jniLibs {
+            // Replaces deprecated android:extractNativeLibs="true" in AndroidManifest.xml.
+            // Ensures libminiten_bridge.so, libgl4es_114.so, and libpojavexec.so extract to
+            // nativeLibraryDir for POSIX dlopen() probing.
+            useLegacyPackaging = true
+        }
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
         }
+    }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget.set(JvmTarget.JVM_17)
     }
 }
 

@@ -21,6 +21,7 @@ import phase5ReportRaw from '../../android/PHASE5_REPORT.md?raw';
 import localProfileMgrRaw from '../../android/app/src/main/java/com/miniten/launcher/accounts/LocalProfileManager.kt?raw';
 import phase4ReportRaw from '../../android/PHASE4_REPORT.md?raw';
 import installedDbRaw from '../../android/app/src/main/java/com/miniten/launcher/installer/InstalledVersionsDatabase.kt?raw';
+import versionImportMgrRaw from '../../android/app/src/main/java/com/miniten/launcher/installer/VersionImportManager.kt?raw';
 import storageMgrRaw from '../../android/app/src/main/java/com/miniten/launcher/installer/StorageManager.kt?raw';
 import assetIndexParserRaw from '../../android/app/src/main/java/com/miniten/launcher/installer/AssetIndexParser.kt?raw';
 import resumableDlRaw from '../../android/app/src/main/java/com/miniten/launcher/installer/ResumableDownloadTask.kt?raw';
@@ -97,6 +98,7 @@ const ANDROID_FILES: ProjectFile[] = [
   { path: 'com/miniten/launcher/accounts/LocalProfileManager.kt', group: 'Phase 5 Local Auth', content: localProfileMgrRaw },
   { path: 'android/PHASE4_REPORT.md', group: 'Phase 4 Installer', content: phase4ReportRaw },
   { path: 'com/miniten/launcher/installer/InstalledVersionsDatabase.kt', group: 'Phase 4 Installer', content: installedDbRaw },
+  { path: 'com/miniten/launcher/installer/VersionImportManager.kt', group: 'Phase 4 Installer', content: versionImportMgrRaw },
   { path: 'com/miniten/launcher/installer/StorageManager.kt', group: 'Phase 4 Installer', content: storageMgrRaw },
   { path: 'com/miniten/launcher/installer/AssetIndexParser.kt', group: 'Phase 4 Installer', content: assetIndexParserRaw },
   { path: 'com/miniten/launcher/installer/ResumableDownloadTask.kt', group: 'Phase 4 Installer', content: resumableDlRaw },

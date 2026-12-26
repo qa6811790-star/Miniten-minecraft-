@@ -36,7 +36,7 @@ import com.miniten.launcher.theme.MinitenColors
 
 @Composable
 fun HomeScreen(
-    selectedVersion: GameVersion,
+    selectedVersion: GameVersion?,
     account: AccountProfile,
     deviceInfo: DeviceResourceInfo,
     javaRuntimeLabel: String,
@@ -74,24 +74,37 @@ fun HomeScreen(
         // Primary Launch Card
         VoxelPanel(modifier = Modifier.fillMaxWidth()) {
             Text(
-                text = selectedVersion.title,
+                text = selectedVersion?.title ?: "No Minecraft Versions Installed",
                 style = MaterialTheme.typography.displaySmall,
                 color = MinitenColors.TextPrimary
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
-                text = "Sample target · ${selectedVersion.javaRequirement} · Not installed",
+                text = when {
+                    selectedVersion == null -> "Upload a Minecraft version package in Versions to get started."
+                    selectedVersion.isInstalled -> "Ready · ${selectedVersion.javaRequirement} · Verified local import"
+                    else -> "Incomplete · ${selectedVersion.javaRequirement} · Missing required files"
+                },
                 style = MaterialTheme.typography.bodyMedium,
-                color = MinitenColors.TextSecondary
+                color = when {
+                    selectedVersion?.isInstalled == true -> MinitenColors.EmeraldBright
+                    else -> MinitenColors.TextSecondary
+                }
             )
             Spacer(modifier = Modifier.height(18.dp))
             EmeraldPlayButton(
-                label = "PLAY",
-                onClick = onPlayClick,
+                label = if (selectedVersion?.isInstalled == true) "PLAY" else "UPLOAD VERSION",
+                onClick = {
+                    if (selectedVersion?.isInstalled == true) {
+                        onPlayClick()
+                    } else {
+                        onNavigate(MinitenDestination.VERSIONS)
+                    }
+                },
                 modifier = Modifier.fillMaxWidth(),
                 leadingIcon = {
                     Icon(
-                        imageVector = Icons.Rounded.PlayArrow,
+                        imageVector = if (selectedVersion?.isInstalled == true) Icons.Rounded.PlayArrow else Icons.Rounded.Layers,
                         contentDescription = null,
                         tint = MinitenColors.ForestObsidian
                     )
@@ -107,7 +120,11 @@ fun HomeScreen(
 
         // Status Overview
         val statusRows = listOf(
-            "Installation" to "Not installed (Phase 1 UI)",
+            "Installation" to when {
+                selectedVersion == null -> "No Minecraft Versions Installed"
+                selectedVersion.isInstalled -> "Ready (${selectedVersion.id})"
+                else -> "Incomplete (${selectedVersion.id})"
+            },
             "Java Runtime" to javaRuntimeLabel,
             "Account" to account.displayName,
             "Available RAM" to "${deviceInfo.availableRamMb} / ${deviceInfo.totalRamMb} MB",

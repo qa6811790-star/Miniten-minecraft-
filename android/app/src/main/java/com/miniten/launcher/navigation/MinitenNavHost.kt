@@ -24,7 +24,7 @@ import com.miniten.launcher.settings.LauncherSettings
 @Composable
 fun MinitenNavHost(
     navController: NavHostController,
-    selectedVersion: GameVersion,
+    selectedVersion: GameVersion?,
     versions: List<GameVersion>,
     mods: List<ModEntry>,
     account: AccountProfile,
@@ -45,6 +45,8 @@ fun MinitenNavHost(
     activeInstall: InstallProgressSnapshot? = null,
     isInstallPaused: Boolean = false,
     installStatusMessage: String? = null,
+    onUploadVersionClick: () -> Unit = {},
+    onDeleteVersion: (GameVersion) -> Unit = {},
     onInstallVersion: (GameVersion) -> Unit = {},
     onTogglePauseInstall: () -> Unit = {},
     onCancelInstall: () -> Unit = {},
@@ -84,6 +86,8 @@ fun MinitenNavHost(
                 isInstallPaused = isInstallPaused,
                 installStatusMessage = installStatusMessage,
                 onSelectVersion = onSelectVersion,
+                onUploadVersionClick = onUploadVersionClick,
+                onDeleteVersion = onDeleteVersion,
                 onInstallVersion = onInstallVersion,
                 onTogglePauseInstall = onTogglePauseInstall,
                 onCancelInstall = onCancelInstall,

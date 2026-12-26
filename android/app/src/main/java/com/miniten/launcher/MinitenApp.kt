@@ -2,13 +2,15 @@ package com.miniten.launcher
 
 import android.app.Application
 import com.miniten.launcher.core.CrashRecoveryManager
+import com.miniten.launcher.core.DiagnosticLogBuffer
 import com.miniten.launcher.core.EngineComponentInstaller
+import com.miniten.launcher.core.LogSeverity
 import com.miniten.launcher.core.PojavEngineBridge
 
 /**
  * Application entry point for Miniten Launcher.
- * Installs CrashRecoveryManager, extracts bundled LWJGL3 bridge JARs if packaged by CI,
- * and hosts the real PojavEngineBridge.
+ * No Hilt/Dagger is used in this project; components are plain Kotlin objects/classes
+ * inside com.miniten.launcher.core.
  */
 class MinitenApp : Application() {
     val engineBridge: PojavEngineBridge by lazy { PojavEngineBridge(this) }
@@ -16,6 +18,25 @@ class MinitenApp : Application() {
     override fun onCreate() {
         super.onCreate()
         CrashRecoveryManager.install(this)
-        runCatching { EngineComponentInstaller.extractBundledLwjglBridgeIfPresent(this) }
+
+        runCatching {
+            EngineComponentInstaller.extractBundledLwjglBridgeIfPresent(this)
+        }.onSuccess { result ->
+            if (result != null && result.installedFiles > 0) {
+                DiagnosticLogBuffer.log(
+                    severity = LogSeverity.INFO,
+                    tag = "MinitenApp",
+                    message = result.detail,
+                    context = this
+                )
+            }
+        }.onFailure { err ->
+            DiagnosticLogBuffer.log(
+                severity = LogSeverity.WARN,
+                tag = "MinitenApp",
+                message = "Skipped bundled LWJGL3 extraction: ${err.message}",
+                context = this
+            )
+        }
     }
 }

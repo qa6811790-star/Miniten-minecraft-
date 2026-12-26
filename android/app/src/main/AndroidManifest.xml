@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- Phase 2 requires network strictly for official Mojang manifests/assets & Microsoft OAuth.
+    <!-- Network is used strictly for official Mojang manifests/assets & Microsoft OAuth.
          No broad storage or unrelated permissions are declared. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
@@ -14,9 +15,11 @@
         android:name="android.hardware.vulkan.level"
         android:required="false" />
 
+    <!-- Legacy native library extraction is configured in app/build.gradle.kts
+         via packaging { jniLibs { useLegacyPackaging = true } } to avoid AGP warnings. -->
     <application
         android:name=".MinitenApp"
-        android:allowBackup="true"
+        android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:label="@string/app_name"
@@ -41,7 +44,8 @@
             android:exported="false"
             android:hardwareAccelerated="true"
             android:screenOrientation="sensorLandscape"
-            android:theme="@style/Theme.MinitenLauncher" />
+            android:theme="@style/Theme.MinitenLauncher"
+            tools:ignore="DiscouragedApi" />
 
     </application>
 

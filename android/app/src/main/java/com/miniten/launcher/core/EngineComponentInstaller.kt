@@ -73,7 +73,6 @@ object EngineComponentInstaller {
                         input.copyTo(output)
                         output.fd.sync()
                     }
-                  }
                 }
                 if (temp.length() == 0L) {
                     throw IllegalStateException("Extracted asset '$name' is empty.")

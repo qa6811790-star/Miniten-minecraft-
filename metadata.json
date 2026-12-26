@@ -1,0 +1,6 @@
+{
+  "name": "Miniten Launcher",
+  "description": "Phase 1 Android UI prototype and Kotlin Jetpack Compose project for Miniten Launcher, a custom Minecraft Java Edition launcher interface inspired by PojavLauncher.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}

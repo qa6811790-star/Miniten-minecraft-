@@ -1,0 +1,6 @@
+<resources>
+    <string name="app_name">Miniten Launcher</string>
+    <string name="play_action">PLAY</string>
+    <string name="engine_unconfigured_title">Game Engine Not Configured</string>
+    <string name="engine_unconfigured_body">Phase 1 delivers the native Android launcher interface and navigation architecture. The PojavLauncher-compatible Java runtime and Minecraft execution engine will be integrated in Phase 2.</string>
+</resources>

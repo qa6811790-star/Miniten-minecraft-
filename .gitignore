@@ -1,0 +1,16 @@
+node_modules/
+build/
+dist/
+coverage/
+.DS_Store
+*.log
+.env*
+!.env.example
+# Do not commit proprietary Mojang binaries or ~400MB asset objects
+minecraft/versions/
+minecraft/libraries/
+minecraft/assets/
+minecraft/server/
+minecraft/runtime/
+minecraft/natives/
+minecraft/DOWNLOAD_REPORT.json

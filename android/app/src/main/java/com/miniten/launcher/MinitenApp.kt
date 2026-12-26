@@ -1,6 +1,7 @@
 package com.miniten.launcher
 
 import android.app.Application
+import com.miniten.launcher.core.ComponentInstallResult
 import com.miniten.launcher.core.CrashRecoveryManager
 import com.miniten.launcher.core.DiagnosticLogBuffer
 import com.miniten.launcher.core.EngineComponentInstaller
@@ -21,7 +22,7 @@ class MinitenApp : Application() {
 
         runCatching {
             EngineComponentInstaller.extractBundledLwjglBridgeIfPresent(this)
-        }.onSuccess { result ->
+        }.onSuccess { result: ComponentInstallResult? ->
             if (result != null && result.installedFiles > 0) {
                 DiagnosticLogBuffer.log(
                     severity = LogSeverity.INFO,
@@ -30,7 +31,7 @@ class MinitenApp : Application() {
                     context = this
                 )
             }
-        }.onFailure { err ->
+        }.onFailure { err: Throwable ->
             DiagnosticLogBuffer.log(
                 severity = LogSeverity.WARN,
                 tag = "MinitenApp",

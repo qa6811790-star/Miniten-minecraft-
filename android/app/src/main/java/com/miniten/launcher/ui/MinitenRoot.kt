@@ -33,6 +33,7 @@ import com.miniten.launcher.core.CrashRecoveryManager
 import com.miniten.launcher.core.DeviceInfoProvider
 import com.miniten.launcher.core.EngineComponentInstaller
 import com.miniten.launcher.core.EngineLaunchState
+import com.miniten.launcher.core.InstalledJavaRuntime
 import com.miniten.launcher.core.LaunchConfigurationFactory
 import com.miniten.launcher.core.PojavEngineBridge
 import com.miniten.launcher.core.ProcessLifecycleManager
@@ -47,6 +48,7 @@ import com.miniten.launcher.navigation.MinitenDestination
 import com.miniten.launcher.navigation.MinitenNavHost
 import com.miniten.launcher.settings.SettingsRepository
 import com.miniten.launcher.theme.MinitenColors
+import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -100,14 +102,14 @@ fun MinitenRoot() {
         if (uri == null) return@rememberLauncherForActivityResult
         installStatusMessage = "Importing ARM64 OpenJDK runtime..."
         scope.launch {
-            val result = withContext(Dispatchers.IO) {
+            val result: Result<InstalledJavaRuntime> = withContext(Dispatchers.IO) {
                 EngineComponentInstaller.importOpenJdkZipFromSaf(context, uri)
             }
-            result.onSuccess { rt ->
+            result.onSuccess { rt: InstalledJavaRuntime ->
                 installStatusMessage = "Installed OpenJDK ${rt.versionLabel} (${rt.architecture})."
                 refreshTick++
                 dialogNotice = "Java Runtime Installed" to "Verified ${rt.versionLabel} (${rt.architecture}). Re-run Play to refresh 7-Step Preflight."
-            }.onFailure { err ->
+            }.onFailure { err: Throwable ->
                 installStatusMessage = "Java import failed: ${err.message}"
                 dialogNotice = "Java Runtime Import Failed" to (err.message ?: "Unknown archive error.")
             }
@@ -125,14 +127,14 @@ fun MinitenRoot() {
         }.getOrNull() ?: "lwjgl3_bridge.jar"
 
         scope.launch {
-            val result = withContext(Dispatchers.IO) {
+            val result: Result<File> = withContext(Dispatchers.IO) {
                 EngineComponentInstaller.importLwjglBridgeJarFromSaf(context, uri, fileName)
             }
-            result.onSuccess { file ->
+            result.onSuccess { file: File ->
                 installStatusMessage = "Imported LWJGL3 bridge JAR: ${file.name}."
                 refreshTick++
                 dialogNotice = "LWJGL3 JAR Imported" to "Staged ${file.name} into components/lwjgl3/."
-            }.onFailure { err ->
+            }.onFailure { err: Throwable ->
                 installStatusMessage = "LWJGL3 import rejected: ${err.message}"
                 dialogNotice = "LWJGL3 Import Rejected" to (err.message ?: "Incompatible JAR.")
             }

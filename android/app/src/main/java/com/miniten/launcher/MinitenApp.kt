@@ -1,5 +1,5 @@
 package com.miniten.launcher
-
+import com.miniten.launcher.core.EngineComponentInstaller
 import android.app.Application
 import com.miniten.launcher.core.ComponentInstallResult
 import com.miniten.launcher.core.CrashRecoveryManager

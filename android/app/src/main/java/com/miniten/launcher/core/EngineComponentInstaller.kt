@@ -43,7 +43,7 @@ object EngineComponentInstaller {
             if (!dest.exists() || dest.length() == 0L) {
                 context.assets.open("components/lwjgl3/$name").use { input ->
                     FileOutputStream(dest).use { output -> input.copyTo(output) }
-                }
+                
                 copied++
             }
         }

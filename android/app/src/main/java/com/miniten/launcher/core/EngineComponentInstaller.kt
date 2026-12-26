@@ -8,6 +8,9 @@ import java.io.File
 import java.io.FileOutputStream
 import java.util.zip.ZipInputStream
 
+// TODO: इन्हीं 5 चीज़ों के असली package वाले import यहाँ जोड़ें:
+// LwjglCompatibilityManager, InstalledJavaRuntime, RuntimeManager, DiagnosticLogBuffer, LogSeverity
+
 data class ComponentInstallResult(
     val component: String,
     val installedFiles: Int,
@@ -29,12 +32,6 @@ object EngineComponentInstaller {
 
     private const val LWJGL_ASSET_PATH = "components/lwjgl3"
 
-    /**
-     * Copies bundled LWJGL3/GLFW bridge JARs from APK assets/components/lwjgl3/ into
-     * app-managed files/components/lwjgl3/ if present in the APK build.
-     * Writes atomically via temp files and skips already-installed valid JARs.
-     * Throws on extraction I/O failure so callers never report false success.
-     */
     fun extractBundledLwjglBridgeIfPresent(context: Context): ComponentInstallResult? {
         val assetEntries: Array<String> = runCatching {
             context.assets.list(LWJGL_ASSET_PATH).orEmpty()
@@ -107,10 +104,6 @@ object EngineComponentInstaller {
         )
     }
 
-    /**
-     * Imports a genuine ARM64 OpenJDK 21 ZIP archive chosen via Storage Access Framework.
-     * Guards against zip-slip attacks and rejects incomplete or non-ARM64 runtimes.
-     */
     fun importOpenJdkZipFromSaf(
         context: Context,
         uri: Uri,
@@ -154,7 +147,6 @@ object EngineComponentInstaller {
                 }
             }
 
-            // Handle archives wrapped in a single top-level directory (e.g. jre21-aarch64/lib/...)
             val runtimeRoot = locateRuntimeRoot(tempDir)
                 ?: throw IllegalArgumentException(
                     "Invalid OpenJDK archive ($extractedCount files): missing lib/jli/libjli.so and lib/server/libjvm.so."
@@ -190,10 +182,6 @@ object EngineComponentInstaller {
         }
     }
 
-    /**
-     * Imports a genuine Android-compatible LWJGL3/GLFW bridge JAR via SAF.
-     * Writes atomically via a temp file so partial copies are never kept.
-     */
     fun importLwjglBridgeJarFromSaf(
         context: Context,
         uri: Uri,

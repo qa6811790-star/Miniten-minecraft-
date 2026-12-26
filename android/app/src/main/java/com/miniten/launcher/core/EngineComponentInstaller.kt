@@ -47,6 +47,8 @@ object EngineComponentInstaller {
                 copied++
             }
         }
+
+    }
         return ComponentInstallResult(
             component = "LWJGL3 Android Bridge",
             installedFiles = copied,

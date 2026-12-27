@@ -30,7 +30,7 @@ object EngineComponentInstaller {
     private const val LWJGL_ASSET_PATH = "components/lwjgl3"
 
     fun extractBundledLwjglBridgeIfPresent(context: Context): ComponentInstallResult? {
-        val assetEntries: Array<String> = runCatching {
+        val assetEntries: Array<String> = runCatching { .getOrNull() ?: emptyArray()
             context.assets.list(LWJGL_ASSET_PATH).orEmpty()
         }.getOrDefault(emptyArray())
 

@@ -9,6 +9,7 @@ import {
   Monitor,
   Code2,
   ArrowLeft,
+  Sparkles,
 } from 'lucide-react';
 import type {
   GameVersionItem,
@@ -36,9 +37,18 @@ import { SettingsView } from './components/screens/SettingsView';
 import { AccountView } from './components/screens/AccountView';
 import { AndroidCodeExplorer } from './components/AndroidCodeExplorer';
 import { MinitenCubeMark, NoticeModal } from './components/VoxelComponents';
+import { MinaPortfolio } from './components/mina/MinaPortfolio';
 
-type AppView = 'launcher' | 'android-code';
+type AppView = 'launcher' | 'android-code' | 'mina';
 type OrientationMode = 'landscape' | 'portrait';
+
+function getInitialAppView(): AppView {
+  if (typeof window === 'undefined') return 'launcher';
+  const hash = window.location.hash.toLowerCase();
+  const params = new URLSearchParams(window.location.search);
+  if (hash === '#mina' || params.get('view') === 'mina') return 'mina';
+  return 'launcher';
+}
 
 const NAV_ITEMS: { id: NavTab; label: string; icon: typeof Home }[] = [
   { id: 'home', label: 'Home', icon: Home },
@@ -66,10 +76,34 @@ function isZipMagic(bytes: Uint8Array): boolean {
 }
 
 export default function App() {
-  const [view, setView] = React.useState<AppView>('launcher');
+  const [view, setView] = React.useState<AppView>(() => getInitialAppView());
   const [orientation, setOrientation] = React.useState<OrientationMode>('landscape');
   const [tabHistory, setTabHistory] = React.useState<NavTab[]>(['home']);
   const activeTab = tabHistory[tabHistory.length - 1];
+
+  React.useEffect(() => {
+    const onHashChange = () => {
+      if (window.location.hash.toLowerCase() === '#mina') {
+        setView('mina');
+      }
+    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
+
+  const openMina = () => {
+    setView('mina');
+    if (window.location.hash.toLowerCase() !== '#mina') {
+      window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}#mina`);
+    }
+  };
+
+  const leaveMina = () => {
+    setView('launcher');
+    if (window.location.hash.toLowerCase() === '#mina') {
+      window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}`);
+    }
+  };
 
   const [versions, setVersions] = React.useState<GameVersionItem[]>(() => loadImportedVersions());
   const [selectedVersionId, setSelectedVersionId] = React.useState<string | null>(null);
@@ -369,6 +403,10 @@ export default function App() {
 
   const isPortrait = orientation === 'portrait';
 
+  if (view === 'mina') {
+    return <MinaPortfolio onBackToLauncher={leaveMina} />;
+  }
+
   return (
     <div
       className={`min-h-screen bg-[var(--forest-obsidian)] text-[var(--text-primary)] ${themeClass}`}
@@ -447,8 +485,16 @@ export default function App() {
             </button>
           </nav>
 
-          {/* Zone 3: Single primary contextual action */}
-          <div className="flex items-center shrink-0">
+          {/* Zone 3: Primary contextual actions */}
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={openMina}
+              className="flex min-h-[38px] items-center gap-1.5 rounded-lg border border-white/15 bg-[#121212] px-3 text-xs font-semibold text-[#D7E2EA] transition-colors hover:border-[#BBCCD7]/60 hover:text-white whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <Sparkles className="h-3.5 w-3.5 text-[#BBCCD7]" />
+              Mina 3D
+            </button>
             <button
               type="button"
               onClick={() =>

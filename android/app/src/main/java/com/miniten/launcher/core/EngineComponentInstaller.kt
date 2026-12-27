@@ -8,9 +8,6 @@ import java.io.File
 import java.io.FileOutputStream
 import java.util.zip.ZipInputStream
 
-// TODO: इन्हीं 5 चीज़ों के असली package वाले import यहाँ जोड़ें:
-// LwjglCompatibilityManager, InstalledJavaRuntime, RuntimeManager, DiagnosticLogBuffer, LogSeverity
-
 data class ComponentInstallResult(
     val component: String,
     val installedFiles: Int,
@@ -23,7 +20,7 @@ data class ComponentInstallResult(
 /**
  * Installs genuine external Android engine components without fabricating binaries
  * or committing huge JDK archives into git:
- * 1. Automatically extracts bundled assets/components/lwjgl3/*.jar (staged by GitHub Actions).
+ * 1. Automatically extracts bundled assets/components/lwjgl3/ JAR files (staged by GitHub Actions).
  * 2. Imports a real ARM64 OpenJDK 21 runtime ZIP (from PojavLauncherTeam/android-openjdk-build-multiarch)
  *    via Android Storage Access Framework, validating libjli.so, libjvm.so, and ARM64 release metadata.
  * 3. Imports genuine jre_lwjgl3glfw bridge JARs via SAF, rejecting desktop-only native classifiers.

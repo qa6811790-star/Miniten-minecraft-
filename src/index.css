@@ -145,3 +145,181 @@ body {
     animation: none;
   }
 }
+
+/* =====================================================================
+ * Mina — 3D Creator Portfolio (isolated side view)
+ * ===================================================================== */
+.mina-portfolio {
+  font-family: 'Kanit', sans-serif;
+  background-color: #0C0C0C;
+  color: #D7E2EA;
+  overflow-x: clip;
+  min-height: 100vh;
+}
+
+.mina-portfolio *,
+.mina-portfolio *::before,
+.mina-portfolio *::after {
+  box-sizing: border-box;
+}
+
+.hero-heading {
+  background: linear-gradient(180deg, #646973 0%, #BBCCD7 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.mina-contact-btn {
+  background: linear-gradient(123deg, #18011F 7%, #B600A8 37%, #7621B0 72%, #BE4C00 100%);
+  box-shadow:
+    0px 4px 4px rgba(181, 1, 167, 0.25),
+    4px 4px 12px #7721B1 inset;
+  outline: 2px solid #FFFFFF;
+  outline-offset: -3px;
+  transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1), filter 180ms ease;
+}
+
+.mina-contact-btn:hover {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+}
+
+.mina-contact-btn:active {
+  transform: scale(0.98);
+}
+
+/* Hero portrait with living WebGL sheet */
+.hero-portrait-wrap {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 10;
+  width: 400px;
+  touch-action: pan-y;
+}
+
+@media (min-width: 640px) {
+  .hero-portrait-wrap {
+    width: 500px;
+  }
+}
+
+@media (min-width: 768px) {
+  .hero-portrait-wrap {
+    width: 600px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .hero-portrait-wrap {
+    width: clamp(640px, 78vh, 46vw);
+  }
+}
+
+.hero-portrait-inner {
+  position: relative;
+  transition: transform 0.6s ease-in-out;
+  will-change: transform, opacity;
+}
+
+@keyframes minaPortraitReveal {
+  from {
+    opacity: 0;
+    translate: 0 30px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+.hero-portrait-inner.fade-in {
+  animation: minaPortraitReveal 0.7s cubic-bezier(0.25, 0.1, 0.25, 1) 0.6s both;
+}
+
+.hero-portrait-inner img {
+  display: block;
+  width: 100%;
+  height: auto;
+  object-fit: contain;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+#faceGl {
+  position: absolute;
+  left: -35%;
+  top: -35%;
+  width: 170%;
+  height: 170%;
+  pointer-events: none;
+}
+
+#faceProps {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+#faceFly,
+#faceHand {
+  position: absolute;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+  transform: translate(-50%, -50%);
+}
+
+#faceFly {
+  width: 6%;
+  fill: #111111;
+}
+
+#faceFly .wing {
+  fill: rgba(215, 226, 234, 0.85);
+  transform-origin: 15px 15px;
+  animation: minaWingFlutter 0.14s ease-in-out infinite alternate;
+}
+
+#faceFly .wing.r {
+  transform-origin: 17px 15px;
+  animation-direction: alternate-reverse;
+}
+
+#faceHand {
+  width: 14%;
+  fill: rgba(236, 214, 198, 0.92);
+  stroke: #1f1b18;
+  stroke-width: 0.7;
+  filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.45));
+}
+
+#faceHand .grab {
+  display: none;
+}
+
+#faceHand.grabbing .open {
+  display: none;
+}
+
+#faceHand.grabbing .grab {
+  display: block;
+}
+
+@keyframes minaWingFlutter {
+  from {
+    transform: rotate(-18deg) scaleY(0.85);
+  }
+  to {
+    transform: rotate(18deg) scaleY(1.05);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #faceFly .wing,
+  .hero-portrait-inner.fade-in {
+    animation: none;
+  }
+}
+
